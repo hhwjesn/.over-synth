@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>.OverloadSynth</title>
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="script.js"></script>
+  </head>
+  <body>
+    <main class="synth">
+      <header>
+        <h1>.OverloadSynth</h1>
+        <div class="transport">
+          <button id="play">Старт</button>
+          <button id="stop">Стоп</button>
+        </div>
+      </header>
+
+      <section class="global-controls">
+        <label
+          >Темп <output id="tempo-value">147</output> уд/мин
+          <input id="tempo" type="range" min="70" max="190" value="147" />
+        </label>
+        <label
+          >Общая громкость <output id="master-value">80</output>%
+          <input id="master" type="range" min="0" max="100" value="80" />
+        </label>
+        <button id="randomize">Случайный ритм</button>
+      </section>
+
+      <section class="bank">
+        <div class="bank-head">
+          <strong>Рисунок</strong>
+          <div id="pattern-buttons"></div>
+        </div>
+        <div class="bank-head">
+          <strong>Такт</strong>
+          <div id="bar-buttons"></div>
+        </div>
+        <div class="actions">
+          <button id="follow" aria-pressed="true">Автопереход: вкл.</button>
+          <button id="clear">Очистить такт</button>
+        </div>
+      </section>
+
+      <section id="sequencers" class="sequencers"></section>
+
+      <section class="mixer">
+        <h2>Микшер и эффекты</h2>
+        <div id="mixer-controls"></div>
+        <div class="fx">
+          <label
+            ><input id="reverb-on" type="checkbox" checked />
+            Реверберация</label
+          >
+          <label
+            >Уровень реверберации
+            <input id="reverb" type="range" min="0" max="60" value="12"
+          /></label>
+          <label><input id="delay-on" type="checkbox" /> Эхо</label>
+          <label
+            >Уровень эха
+            <input id="delay" type="range" min="0" max="60" value="12"
+          /></label>
+          <label><input id="drive-on" type="checkbox" /> Искажение</label>
+          <label
+            >Сила искажения
+            <input id="drive" type="range" min="0" max="100" value="18"
+          /></label>
+        </div>
+      </section>
+      <p id="status" role="status">Готово.</p>
+    </main>
+  </body>
+</html>
