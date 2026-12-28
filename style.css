@@ -9,6 +9,4 @@ article button:hover:before,button.pick:before{outline:2px solid white;transform
 section:last-child{grid-template-rows:1fr repeat(7,1fr)}article{grid-template-columns:39% repeat(3,1fr)}article span[role]{cursor:pointer}article span.active{color:#daff82;text-shadow:0 0 7px #cfff58}article button:before{width:min(2.2vw,3.8vh)}#seek{width:20vw}#depth{vertical-align:middle;width:8vw}output{display:inline-block;width:3em}input{accent-color:#dbffa9}footer{font-size:.88em}header{width:94%}#info{overflow-wrap:anywhere}
 @media(max-aspect-ratio:1/1){article{grid-template-columns:repeat(3,1fr)}article button:before{width:4vw}header{font-size:10px}#depth{width:12vw}footer{font-size:10px}strong{font-size:17px}}
 /* Сигналы */
-section:nth-child(2){height:83%;grid-template-rows:repeat(7,1fr)}
-section:nth-child(2) article{grid-template-columns:1fr 40%}
-@media(max-aspect-ratio:1/1){section:nth-child(2) article{grid-template-columns:1fr;text-align:center}}
+section:nth-child(2){height:64%;grid-template-rows:repeat(4,1fr)}

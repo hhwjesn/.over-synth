@@ -1,9 +1,9 @@
 const $=id=>document.getElementById(id)
-const labels=[['Бит','Бас','Лид','Хэты','Фон'],['Радио','SOS','Организм','Лепет','Существа','Посадка'],['Эхо','Бездна','Радио','Перегруз','Тюнер','Пульс','Дробь']]
+const labels=[['Бит','Бас','Лид','Хэты','Фон'],['Радио','Лепет','Посадка'],['Эхо','Бездна','Радио','Перегруз','Тюнер','Пульс','Дробь']]
 const palette=['#ff879d','#c885ff','#89b2ff','#ffdb76','#7cffdf','#ffa87d']
 const pins=[]
 let depth=0,lastTap=null
-const initial=()=>[[0,30],[4,37],[7,22],[9,18],[12,25],[18,34]]
+const initial=()=>[[0,33],[4,40],[7,25],[9,18],[12,28],[18,37]]
 let links=initial(),picked=null,drag=null,timer
 labels.forEach((rows,c)=>{
  const panel=document.createElement('section')
@@ -11,8 +11,8 @@ labels.forEach((rows,c)=>{
  rows.forEach((name,r)=>{
  const row=document.createElement('article');row.innerHTML='<span>'+name+'</span>'
  if(c<2){const el=row.firstChild;el.tabIndex=0;el.role='button';el.title=c?'Прослушать':'Соло';el.onclick=()=>listen(c,r,el);el.onkeydown=ev=>{if(ev.key==='Enter')el.click()}}
- for(let k=0;k<(c===1?1:3);k++){
- const el=document.createElement('button'),id=pins.length,title=c===1?name:name+' · '+(c===0?['I','II','III']:['мягко','средне','сильно'])[k]
+ for(let k=0;k<3;k++){
+ const el=document.createElement('button'),id=pins.length,title=c===1?name+' · '+['Исходный','Низкий','Дробный'][k]:name+' · '+(c===0?['I','II','III']:['мягко','средне','сильно'])[k]
  pins.push({el,id,c,r,k,title});el.dataset.id=id;el.title=title;el.setAttribute('aria-label',title)
  el.onclick=ev=>{if(!ev.detail)choose(id)}
  el.onpointerdown=ev=>{if(ev.button!==0||drag)return;ev.preventDefault();drag={pointer:ev.pointerId,id,x:ev.clientX,y:ev.clientY};el.setPointerCapture(ev.pointerId)}
@@ -141,7 +141,7 @@ async function init(){
  for(let i=0;i<2;i++){const y=impulse.getChannelData(i);for(let n=0;n<y.length;n++)y[n]=(Math.random()*2-1)*(1-n/y.length)**3}
  noise=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate);const data=noise.getChannelData(0);for(let n=0;n<data.length;n++)data[n]=Math.random()*2-1
  setupVoices()
- channels=Array.from({length:11},(_,i)=>channel(i));update()
+ channels=Array.from({length:14},(_,i)=>channel(i));update()
  }
  await ctx.resume()
  if(!alien){
@@ -159,10 +159,10 @@ function update(pair){
  draw();if(!ctx)return
  channels.forEach(ch=>{ch.fx=Array(7).fill(0);ch.routes=[];ch.patterns=new Set();ch.active=false})
  for(const [a,b] of links){
- const x=pins[a],y=pins[b],ch=channels[x.r+5*x.c],k=[.32,.68,1][y.k]
- ch.active=true;ch.patterns.add(x.k);if(y.c===1)channels[5+y.r].active=true
+ const x=pins[a],y=pins[b],ch=channels[x.c===1?a-10:x.r],k=[.32,.68,1][y.k]
+ ch.active=true;ch.patterns.add(x.k);if(y.c===1)channels[b-10].active=true
  if(y.c===2)ch.fx[y.r]=Math.max(ch.fx[y.r],k)
- else ch.routes.push({r:y.r,strength:.83,pattern:x.k})
+ else ch.routes.push({r:b-15,strength:.83,pattern:x.k})
  }
  for(const ch of channels){
  const [echo,room,radio,drive,tune]=ch.fx
@@ -173,8 +173,8 @@ function update(pair){
  spatial()
  if(pair&&playing){
  const [x,y]=pair.map(i=>pins[i])
- if(y.c===1)call(y.r,ctx.currentTime+.015,1,y.k)
- if(x.c===1)call(x.r,ctx.currentTime+.015,1,x.k)
+ if(y.c===1)call(pair[1]-15,ctx.currentTime+.015,1)
+ if(x.c===1)call(pair[0]-15,ctx.currentTime+.015,1)
  }
 }
 function space(){$('amount').textContent=depth+'%';if(ctx)spatial()}
@@ -186,7 +186,7 @@ function spatial(){
  set(ch.volume.gain,audible?(1-far*.74)*(1-.55*fx[1])*(1-.33*fx[4])*(ch.routes.length?.79:1):0)
  set(ch.room.gain,audible?fx[1]*1.65+far*.95:0)
  set(ch.wet.gain,audible?fx[0]*1.15:0)
- set(ch.tone.frequency,fx[2]?[115,180,960,4700,730,690,1300,810,1900,540,1200][i]*(1.55-fx[2]):19000*Math.pow(.045,far))
+ set(ch.tone.frequency,fx[2]?[115,180,960,4700,730,690,540,1120,1900,1360,2450,1200,820,1700][i]*(1.55-fx[2]):19000*Math.pow(.045,far))
  }
 }
 window.addEventListener('wheel',ev=>{
@@ -197,21 +197,31 @@ window.addEventListener('wheel',ev=>{
  space()
 },{passive:false})
 let calls=new Set()
-const files=["alien-radio-frequency", "kosmos_zvuk-icarus-1-sos", "alien-life-form", "alien-sound4", "sounds-of-hostile-alien-creatures", "sound-effects-library-ufo-alien-ship-landing"]
+const files=["alien-radio-frequency", "alien-sound4", "sound-effects-library-ufo-alien-ship-landing"]
 let loading,preview
-const levels=[.155,.115,.28,.47,.21,.30]
-const slices=[[0,2,4,6],[0,1.1,4.14,5.3],[.3,2.2,4.7,7.3],[.8,2.4,4.5,6],[9.2,12.1,15,45.3],[0,.6,1.25,1.85]]
-const positions=Array(6).fill(0)
-function call(r,t,k){
+const levels=[.155,.47,.30]
+const slices=[[0,2,4,6],[.8,2.4,4.5,6],[0,.6,1.25,1.85]]
+const positions=Array(9).fill(0)
+function call(id,t,k){
  if(!alien)return
- const ch=channels[5+r]
+ const r=Math.floor(id/3),variant=id%3,ch=channels[5+id]
  if(t-ch.lastVoice<.095)return
  ch.lastVoice=t
- const src=ctx.createBufferSource(),g=gain(0)
- src.buffer=alien[r];src.playbackRate.value=ch.fx[4]?2**([0,3,-2,7][beat%4]/12):1
- const len=Math.min(1.86/src.playbackRate.value,.55+k*.97)
- g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(levels[r]*k,t+.055);g.gain.setTargetAtTime(0,t+len-.25,.054)
- src.connect(g).connect(ch.input);src.start(t,slices[r][positions[r]++%4]);src.stop(t+len);calls.add(src);src.onended=()=>calls.delete(src)
+ const offset=slices[r][positions[id]++%4]
+ const rate=[1,.667,1.5][variant]*(ch.fx[4]?2**([0,3,-2,7][beat%4]/12):1)
+ const hits=variant===2?[0,2,3,6]:[0]
+ hits.forEach((step,j)=>{
+ const src=ctx.createBufferSource(),g=gain(0),start=t+step*unit
+ const len=variant===2?(j===1?.101:.19):variant===1?unit*15:Math.min(1.86/rate,.55+k*.97)
+ const peak=levels[r]*k*(variant===2?[1,.62,.86,.54][j]:variant===1?.93:1)
+ src.buffer=alien[r];src.playbackRate.value=rate
+ g.gain.setValueAtTime(0,start)
+ g.gain.linearRampToValueAtTime(peak,start+(variant===2?.009:.055))
+ g.gain.setTargetAtTime(0,start+len*.78,len*.045)
+ src.connect(g).connect(ch.input)
+ src.start(start,offset+j*.083);src.stop(start+len)
+ calls.add(src);src.onended=()=>calls.delete(src)
+ })
 }
 async function listen(c,r,el){
  if(!c){if(!links.some(([a])=>pins[a].c===0&&pins[a].r===r)){return}solo=solo===r?-1:r;update();return}
@@ -260,7 +270,7 @@ function tick(n,t){
  ch.carrier.frequency.setValueAtTime(hz(root+12+[0,7,3,10][s/4]),t)
  }
  if(i>=5){
- if(!channels.some(x=>x.routes.some(a=>a.r===i-5)))for(const k of keys)if(s===0)call(i-5,t,.85,k)
+ if(s===0&&!channels.some(x=>x.routes.some(a=>a.r===i-5)))call(i-5,t,.85)
  continue
  }
  const emit=(...args)=>sound(input,t,...args)
