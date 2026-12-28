@@ -1,7 +1,7 @@
 <!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>.over-synth</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=7">
 <body><canvas id="sky"></canvas>
-<header><strong>.over-synth</strong><button id="play">▶ Играть</button><label><input id="tempo" type="number" min="90" max="165" value="130"> BPM</label><select id="beat" aria-label="Ритм"><option>Прямой</option><option>Ломаный</option><option>Полутемп</option></select><button id="undo">Отменить</button><button id="reset">Сброс</button></header>
+<header><strong>.over-synth</strong><button id="play">▶ Играть</button><button id="open">Аудиофайл</button><input id="file" type="file" accept="audio/*" hidden><label>Глубина <input id="depth" type="range" min="0" max="100" value="0"><output id="amount">0%</output></label><button id="undo">Отменить</button><button id="reset">Сброс</button></header>
 <main></main><canvas id="wires"></canvas>
-<footer id="info" aria-live="polite"></footer>
-<script src="script.js"></script></body></html>
+<footer><input type="range" id="seek" min="0" max="1000" value="0" aria-label="Позиция"><span id="info" aria-live="polite"></span></footer>
+<script src="script.js?v=7"></script></body></html>
