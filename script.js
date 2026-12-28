@@ -99,7 +99,8 @@ $('clear').onclick=()=>{endPreview();links=[];picked=null;solo=-1;update();}
 const decode=str=>ctx.decodeAudioData(Uint8Array.from(atob(str),ch=>ch.charCodeAt(0)).buffer)
 const set=(p,v)=>p.setTargetAtTime(v,ctx.currentTime,.028)
 function gain(value=1){const g=ctx.createGain();g.gain.value=value;return g}
-let voiceBus,voiceSpace
+let voiceBus,voiceSpace,musicRoom,alienRoom
+const voiceLevel=.65
 function setupVoices(){
  voiceBus=gain()
  const low=ctx.createBiquadFilter(),high=ctx.createBiquadFilter(),soft=ctx.createBiquadFilter()
@@ -110,9 +111,10 @@ function setupVoices(){
  comp.threshold.value=-21;comp.knee.value=9;comp.ratio.value=3
  comp.attack.value=.008;comp.release.value=.18
  voiceSpace=gain(.84)
- voiceBus.connect(low).connect(high).connect(soft).connect(comp).connect(voiceSpace).connect(master)
+ const voiceOut=gain(voiceLevel)
+ voiceBus.connect(low).connect(high).connect(soft).connect(comp).connect(voiceSpace).connect(voiceOut).connect(master)
  const tail=ctx.createConvolver();tail.buffer=impulse
- voiceSpace.connect(tail).connect(gain(.18)).connect(master)
+ voiceOut.connect(tail).connect(gain(.18)).connect(master)
 }
 function duckVoice(time){
  const level=voiceSpace.gain
@@ -122,25 +124,35 @@ function duckVoice(time){
 }
 function channel(i){
  const bus=i>=5?voiceBus:master
- const input=gain(),tone=ctx.createBiquadFilter(),shape=ctx.createWaveShaper(),gate=gain(),pan=ctx.createStereoPanner(),volume=gain(),echo=ctx.createDelay(2),fb=gain(.44),wet=gain(0),room=gain(0),verb=ctx.createConvolver()
- verb.buffer=impulse;echo.delayTime.value=45/130
- input.connect(tone).connect(shape).connect(gate)
+ const input=gain(),tone=ctx.createBiquadFilter(),shape=ctx.createWaveShaper(),gate=gain(),pan=ctx.createStereoPanner(),volume=gain(),echo=ctx.createDelay(2),fb=gain(.44),wet=gain(0),room=gain(0)
+ echo.delayTime.value=45/130
+ const clean=gain(),dirty=gain(0)
+ shape.curve=Float32Array.from({length:2049},(_,i)=>Math.tanh((i/1024-1)*3.2)*.52)
+ input.connect(tone).connect(clean).connect(gate)
+ tone.connect(shape).connect(dirty).connect(gate)
  gate.connect(pan)
  pan.connect(volume).connect(bus);pan.connect(echo);echo.connect(fb).connect(echo);echo.connect(wet).connect(bus)
- pan.connect(verb).connect(room).connect(bus)
+ pan.connect(room).connect(i>=5?alienRoom:musicRoom)
  const tuned=gain(0),carrier=ctx.createOscillator(),mod=gain(0),rect=ctx.createWaveShaper(),env=ctx.createBiquadFilter()
- rect.curve=new Float32Array([1,0,1]);env.frequency.value=35;carrier.type='sawtooth';carrier.frequency.value=110
+ rect.curve=new Float32Array([1,0,1]);env.frequency.value=35;carrier.type='triangle';carrier.frequency.value=110
  input.connect(rect).connect(env).connect(mod.gain);carrier.connect(mod).connect(tuned).connect(gate);carrier.start()
- return {input,tone,shape,gate,pan,volume,echo,wet,room,tuned,carrier,fx:[],i}
+ return {input,tone,clean,dirty,shape,gate,pan,volume,echo,wet,room,tuned,carrier,fx:[],i}
 }
 async function init(){
  if(!ctx){
- ctx=new AudioContext();master=gain(.77)
- const limiter=ctx.createDynamicsCompressor();limiter.threshold.value=-9;limiter.ratio.value=12;limiter.attack.value=.002;master.connect(limiter).connect(ctx.destination)
+ ctx=new AudioContext({latencyHint:"balanced"});master=gain(.72)
+ const limiter=ctx.createDynamicsCompressor();limiter.threshold.value=-9;limiter.ratio.value=12;limiter.attack.value=.002;const ceiling=ctx.createWaveShaper()
+ ceiling.curve=Float32Array.from({length:4097},(_,i)=>{
+ const x=i/2048-1
+ return Math.abs(x)<.68?x:Math.sign(x)*(.68+.2*Math.tanh((Math.abs(x)-.68)/.2))
+ })
+ master.connect(limiter).connect(ceiling).connect(ctx.destination)
  impulse=ctx.createBuffer(2,Math.floor(ctx.sampleRate*2.7),ctx.sampleRate)
  for(let i=0;i<2;i++){const y=impulse.getChannelData(i);for(let n=0;n<y.length;n++)y[n]=(Math.random()*2-1)*(1-n/y.length)**3}
  noise=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate);const data=noise.getChannelData(0);for(let n=0;n<data.length;n++)data[n]=Math.random()*2-1
  setupVoices()
+ musicRoom=ctx.createConvolver();musicRoom.buffer=impulse;musicRoom.connect(master)
+ alienRoom=ctx.createConvolver();alienRoom.buffer=impulse;alienRoom.connect(voiceBus)
  channels=Array.from({length:14},(_,i)=>channel(i));update()
  }
  await ctx.resume()
@@ -166,8 +178,8 @@ function update(pair){
  }
  for(const ch of channels){
  const [echo,room,radio,drive,tune]=ch.fx
- set(ch.wet.gain,echo*1.15);set(ch.tuned.gain,tune*2.4)
- ch.shape.curve=drive?Float32Array.from({length:1025},(_,i)=>Math.tanh((i/512-1)*(1+drive*14))*.52):null
+ set(ch.wet.gain,echo*1.15);set(ch.tuned.gain,tune*1.6)
+ set(ch.clean.gain,1-drive);set(ch.dirty.gain,drive)
  ch.tone.type=radio?'bandpass':'lowpass';ch.tone.Q.value=radio?4:.7
  }
  spatial()
@@ -217,7 +229,7 @@ function call(id,t,k){
  src.buffer=alien[r];src.playbackRate.value=rate
  g.gain.setValueAtTime(0,start)
  g.gain.linearRampToValueAtTime(peak,start+(variant===2?.009:.055))
- g.gain.setTargetAtTime(0,start+len*.78,len*.045)
+ g.gain.exponentialRampToValueAtTime(peak*.85,start+len*.78);g.gain.linearRampToValueAtTime(0,start+len)
  src.connect(g).connect(ch.input)
  src.start(start,offset+j*.083);src.stop(start+len)
  calls.add(src);src.onended=()=>calls.delete(src)
@@ -229,15 +241,17 @@ async function listen(c,r,el){
  await init()
  if(preview){const same=preview.el===el;endPreview();if(same)return}
  const src=ctx.createBufferSource()
- src.buffer=alien[r];src.connect(gain(levels[r])).connect(voiceBus)
- preview={src,el};el.classList.add('active')
+ const fade=gain(0)
+ src.buffer=alien[r];src.connect(fade).connect(voiceBus)
+ fade.gain.linearRampToValueAtTime(levels[r],ctx.currentTime+.018)
+ preview={src,el,fade};el.classList.add('active')
  src.onended=()=>{if(preview&&preview.src===src){el.classList.remove('active');preview=null}}
  src.start()
  }catch(err){alert(err.message)}
 }
 function endPreview(){
  if(!preview)return
- preview.el.classList.remove('active');preview.src.stop();preview=null
+ preview.el.classList.remove('active');preview.fade.gain.setTargetAtTime(0,ctx.currentTime,.004);preview.src.stop(ctx.currentTime+.03);preview=null
 }
 const unit=15/130
 const patterns=[
@@ -264,10 +278,10 @@ function tick(n,t){
  const {i,fx,patterns:keys,input}=ch
  if(!ch.active)continue
  if(s%4===0){
- const p=ch.gate.gain;p.cancelScheduledValues(t);p.setValueAtTime(1,t)
- if(fx[5]){p.setValueAtTime(.03,t);p.linearRampToValueAtTime(1,t+unit*(1+2.7*fx[5]))}
+ const p=ch.gate.gain;p.cancelScheduledValues(t);p.setTargetAtTime(fx[5]?.03:1,t,.004)
+ if(fx[5]){p.setValueAtTime(.03,t+.022);p.linearRampToValueAtTime(1,t+unit*(1+2.7*fx[5]))}
  if(fx[6]){const k=fx[6]>.8?8:fx[6]>.5?4:2;for(let j=0;j<k;j++){const v=t+j*4*unit/k;p.setTargetAtTime(1,v,.002);p.setTargetAtTime(.001,v+unit*1.6/k,.004)}}
- ch.carrier.frequency.setValueAtTime(hz(root+12+[0,7,3,10][s/4]),t)
+ ch.carrier.frequency.setTargetAtTime(hz(root+12+[0,7,3,10][s/4]),t,.009)
  }
  if(i>=5){
  if(s===0&&!channels.some(x=>x.routes.some(a=>a.r===i-5)))call(i-5,t,.85)
@@ -309,13 +323,13 @@ function tick(n,t){
 }
 function pulse(){
  const t=ctx.currentTime
- if(clock<t-.15)clock=t+.03
- while(clock<t+.095){tick(beat++,clock);clock+=unit}
+ if(clock<t)clock=t+.015
+ while(clock<t+.16){tick(beat++,clock);clock+=unit}
 }
 function stop(){
- endPreview();playing=false;clearInterval(timer);calls.forEach(o=>o.stop());calls.clear()
- master.gain.cancelScheduledValues(ctx.currentTime);master.gain.value=0
- ctx.close();ctx=null;channels=[];$('play').textContent='▶ Играть'
+ endPreview();playing=false;clearInterval(timer);calls.forEach(o=>o.stop(ctx.currentTime+.035));calls.clear()
+ master.gain.cancelScheduledValues(ctx.currentTime);master.gain.setTargetAtTime(0,ctx.currentTime,.005)
+ const old=ctx;setTimeout(()=>old.close(),65);ctx=null;channels=[];$('play').textContent='▶ Играть'
 }
 async function play(){
  if(busy)return
