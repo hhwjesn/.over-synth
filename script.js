@@ -74,7 +74,7 @@ const $=id=>document.getElementById(id)
 const labels=[['Бочка','Хлопок','Хэты','Бас','Лид','Плак','Пэд'],['Писк','Щебет','Урчание','Стучание'],['Эхо','Реверб','Фильтр','Драйв','Хорус','Пульс','Дробь']]
 const palette=['#ff879d','#c885ff','#89b2ff','#ffdb76','#7cffdf','#ffa87d']
 const pins=[],historyStack=[]
-const initial=()=>[[25,44],[44,74],[34,69],[28,94]]
+const initial=()=>[[24,43],[43,74],[28,70],[39,76],[19,85]]
 let links=initial(),picked=null,drag=null,engine=null,timer,stepNo,nextTime,run=0
 const hint='Соедини точки разных панелей. Правее — сильнее. Повтори соединение, чтобы снять провод.'
 const say=t=>$('info').textContent=t
@@ -129,7 +129,7 @@ function draw(){
  if(drag?.to)wire(center(drag.id),drag.to,'#fff','#ff8ebc')
 }
 window.onresize=resize;resize();say(hint)
-const tracks=['kick','clap','hat','bass','lead','pluck','pad','wheek','chirp','purr','teeth'].map((id,i)=>({id,level:[.88,.59,.56,.81,.62,.48,.46,.54,.42,.64,.6][i],pan:[0,0,.2,0,0,-.28,.19,.3,-.4,.15,-.15][i],decay:.33,morph:.12,pitch:0,drive:0,delay:0,reverb:0,cutoff:15000}))
+const tracks=['kick','clap','hat','bass','lead','pluck','pad','wheek','chirp','purr','teeth'].map((id,i)=>({id,level:[.91,.62,.41,.71,.72,.4,.59,.48,.42,.64,.6][i],pan:[0,0,.2,0,0,-.28,.19,.3,-.4,.15,-.15][i],decay:.33,morph:.12,pitch:0,drive:0,delay:0,reverb:0,cutoff:15000}))
 const bpm=()=>Math.min(165,Math.max(90,+$('tempo').value||130))
 function update(){
  draw()
@@ -141,9 +141,9 @@ function update(){
  if(y.c===1)t.calls.push([7+y.r,(x.k+1)/6,(y.k+1)/6])
  else fx[y.r]=(x.k+1)*(y.k+1)/36
  }
- t.delay=(i===4?.19:0)+fx[0]*.85;t.reverb=(i===6?.42:i===4?.25:.025)+fx[1]*1.3
- t.cutoff=[15000,14000,18000,1150,7600,4800,3900,11500,11000,3500,10000][i]*.035**fx[2]
- t.drive=fx[3]*.9;t.pump=fx[5];t.repeat=fx[6]
+ t.delay=(i===4?.19:0)+fx[0]*.85;t.reverb=(i===6?.56:i===4?.31:.025)+fx[1]*1.3
+ t.cutoff=[12000,10400,13200,980,3400,2900,1750,11500,11000,3500,10000][i]*.035**fx[2]
+ t.drive=(i===3?.025:i===4?.032:0)+fx[3]*.58;t.pump=fx[5];t.repeat=fx[6]
  if(engine){engine.update(t,bpm());smooth(engine.channels.get(t.id).chorus.gain,fx[4]*.95,engine.ctx)}
  })
 }
@@ -164,16 +164,16 @@ function layer(e,out,time,type,f,len,level,attack,hold,release,pan=0,slide=1){
 function playStep(n,time){
  const e=engine,c=e.ctx,s=n%16,b=Math.floor(n/16)%8,d=15/bpm(),mode=$('beat').selectedIndex
  const bar=Math.floor(n/16)%32,air=bar>=12&&bar<16,build=bar===15
- const root=[32,32,28,28,35,35,30,30][b],f=hz(root)
+ const root=[31,31,32,32,27,27,30,30][b],f=hz(root)
  const hit=(!air||build&&s>=12)&&[[0,4,8,12],[0,3,7,10,14],[0,10]][mode].includes(s)
  const phrases=[
- [[0,68,5],[6,71,2],[9,66,5]],
- [[2,63,3],[6,66,2],[10,68,6]],
- [[0,68,5],[6,71,2],[9,75,5]],
- [[2,73,3],[6,71,3],[12,66,3]]]
+ [[0,55,7],[10,62,3],[14,58,2]],
+ [[2,56,4],[7,55,8]],
+ [[0,55,7],[10,63,3],[14,62,2]],
+ [[2,58,4],[8,56,4],[13,55,3]]]
  const phrase=phrases[b%4].find(v=>v[0]===s)
  const notes=[hit,!air&&(mode===2?s===8:s===4||s===12),(!air&&(s%4===2||s%4===3&&mode!==2))||build&&s>=8,
- air?s===0:s%4===2,!!phrase,[3,7,11,15].includes(s),s===0]
+ air?s===0:s%4===2||s===13&&b%2===1,!!phrase,(b%2?[3,11,15]:[7,13]).includes(s),s===0]
  const duck=(t,amt)=>{const p=e.channels.get(t.id).duck.gain;p.cancelScheduledValues(time);p.setValueAtTime(1-amt,time);p.setValueAtTime(1-amt,time+d*.45);p.linearRampToValueAtTime(1,time+d*2.15)}
  tracks.forEach((t,i)=>{if(hit&&i>=3)duck(t,(i===3?.85:i===6?.63:.46)+.13*t.pump);else if(t.pump&&s%4===0)duck(t,.94*t.pump)})
  function animal(i,when,v,m){
@@ -197,29 +197,34 @@ function playStep(n,time){
  e.noiseVoice(time,s%4===2?.205:.065,.23*vel,out,'highpass',6400,.65)
  e.noiseVoice(time,.044,.16*vel,out,'bandpass',9450,1.3)
  }else if(i===3){
- const len=air?d*15:d*1.83
+ const len=air?d*15:s===13?d*.82:d*2.85
  layer(e,out,time,'sine',f,len,air?.19:.37,.009,.78,.095)
  layer(e,out,time,'triangle',f*2,len,.2,.009,.66,.085)
- const filter=c.createBiquadFilter();filter.Q.value=2.4
- filter.frequency.setValueAtTime(830,time);filter.frequency.exponentialRampToValueAtTime(175,time+.145);filter.connect(out)
- layer(e,filter,time,'sawtooth',f*2.002,len,.135,.006,.56,.11)
+ const filter=c.createBiquadFilter();filter.Q.value=3.6
+ filter.frequency.setValueAtTime(610+170*Math.sin(n*.18),time);filter.frequency.exponentialRampToValueAtTime(175,time+.145);filter.connect(out)
+ layer(e,filter,time,'sawtooth',f*2.002,len,.17,.006,.56,.11)
  }else if(i===4){
  const len=d*phrase[2],lp=c.createBiquadFilter()
- lp.Q.value=1.6;lp.frequency.setValueAtTime(980,time)
- lp.frequency.exponentialRampToValueAtTime(air?5400:3850,time+.036)
- lp.frequency.exponentialRampToValueAtTime(1350,time+len);lp.connect(out)
+ lp.Q.value=2.6;lp.frequency.setValueAtTime(980,time)
+ lp.frequency.exponentialRampToValueAtTime(air?2850:1500+650*Math.sin(n*.13),time+.036)
+ lp.frequency.exponentialRampToValueAtTime(520,time+len);lp.connect(out)
  for(const sign of [-1,1]){
  layer(e,lp,time,'sawtooth',h*(1+sign*.005),len,.077,.022,.7,.25,sign*.91,1-sign*.025)
  layer(e,lp,time,'triangle',h*.5*(1-sign*.002),len,.107,.018,.8,.29,sign*.56)
  }
- layer(e,out,time,'sine',h*2,len*.5,.035,.012,.34,.19)
+ const carrier=c.createOscillator(),mod=c.createOscillator(),index=c.createGain(),amp=c.createGain()
+ carrier.frequency.value=h;mod.frequency.value=h*2.013
+ index.gain.setValueAtTime(h*2.5,time);index.gain.exponentialRampToValueAtTime(h*.18,time+len)
+ mod.connect(index).connect(carrier.frequency)
+ amp.gain.setValueAtTime(0,time);amp.gain.linearRampToValueAtTime(.089,time+.013);amp.gain.exponentialRampToValueAtTime(.0001,time+len+.23)
+ carrier.connect(amp).connect(lp);e.start(mod,time,time+len+.24);e.start(carrier,time,time+len+.24)
  }else if(i===5){
- const q=f*[12,16,24,16][Math.floor(s/4)]
+ const q=hz([67,62,68,63][Math.floor(s/4)])
  for(const sign of [-1,1])layer(e,out,time,'triangle',q*(1+.003*sign),.048,.084,.004,.5,.32,sign*.84)
  voice('sine',q*2.003,.115,.039)
  }else{
- for(const z of [0,[0,1].includes(b)?3:4,7,14]){
- for(const sign of [-1,1])layer(e,out,time,'sawtooth',f*8*2**(z/12)*(1+sign*.006),d*15,.037,.13,.84,.59,sign*.96)
+ for(const z of [0,7,12,b<2?13:15]){
+ for(const sign of [-1,1])layer(e,out,time,'sawtooth',f*4*2**(z/12)*(1+sign*.006),d*16,.044,.27,.87,1.1,sign*.96)
  }
  }
  for(const [a,density,amount] of t.calls){
@@ -231,7 +236,27 @@ function playStep(n,time){
  for(let i=7;i<11;i++)if(!tracks.slice(0,7).some(t=>t.calls.some(a=>a[0]===i))&&links.some(([a])=>pins[a].c===1&&pins[a].r===i-7)&&s===[6,11,0,14][i-7]){animal(i,time,1,76);if(tracks[i].repeat)animal(i,time+d,.7,76)}
 }
 function pump(){const now=engine.ctx.currentTime;if(nextTime<now-.2)nextTime=now+.04;while(nextTime<now+.09){playStep(stepNo++,nextTime);nextTime+=15/bpm()}}
-function stop(){run++;clearInterval(timer);if(engine){engine.stop();engine.ctx.close();engine=null}$('play').textContent='▶ Играть'}
+const names=[...document.querySelectorAll('article span')].slice(0,11)
+function monitor(e){
+ const data=new Float32Array(2048)
+ const meters=tracks.map(t=>{const a=e.ctx.createAnalyser();e.channels.get(t.id).pan.connect(a);return a})
+ let last=0
+ function frame(now){
+ if(engine!==e)return
+ if(now-last>38){
+ last=now
+ meters.forEach((meter,i)=>{
+ meter.getFloatTimeDomainData(data)
+ let sum=0;for(const sample of data)sum+=sample*sample
+ names[i].style.opacity=sum>.0001?'1':'.65'
+ names[i].style.textShadow=sum>.0001?'0 0 7px #cfff58,0 0 13px #baff00':''
+ })
+ }
+ requestAnimationFrame(frame)
+ }
+ requestAnimationFrame(frame)
+}
+function stop(){names.forEach(n=>{n.style.opacity='';n.style.textShadow=''});run++;clearInterval(timer);if(engine){engine.stop();engine.ctx.close();engine=null}$('play').textContent='▶ Играть'}
 async function toggle(){
  if(engine)return stop()
  try{
@@ -239,7 +264,7 @@ async function toggle(){
  for(const n of engine.channels.values()){
  const delay=c.createDelay(),lfo=c.createOscillator(),depth=c.createGain();n.chorus=c.createGain();n.chorus.gain.value=0;delay.delayTime.value=.019;lfo.frequency.value=.68;depth.gain.value=.005;lfo.connect(depth).connect(delay.delayTime);lfo.start();n.pan.connect(delay).connect(n.chorus).connect(engine.master)
  }
- await c.resume();if(token!==run)return;update();stepNo=0;nextTime=c.currentTime+.06;pump();timer=setInterval(pump,25);$('play').textContent='■ Стоп'
+ await c.resume();if(token!==run)return;update();monitor(engine);stepNo=0;nextTime=c.currentTime+.06;pump();timer=setInterval(pump,25);$('play').textContent='■ Стоп'
  }catch(err){stop();say(err.message)}
 }
 $('play').onclick=toggle
