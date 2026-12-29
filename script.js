@@ -1,13 +1,13 @@
 const $=id=>document.getElementById(id)
 const labels=[['Бит','Бас','Лид','Хэты','Фон'],['Радио','Лепет','Посадка'],['Эхо','Бездна','Радио','Перегруз','Тюнер','Пульс','Дробь']]
-const palette=['#ff879d','#c885ff','#89b2ff','#ffdb76','#7cffdf','#ffa87d']
+const palette=['#131526','#808bcc','#cbc8e1']
 const pins=[]
 let depth=0,lastTap=null
 const initial=()=>[[0,33],[4,40],[7,25],[9,18],[12,28],[18,37]]
 let links=initial(),picked=null,drag=null,timer
 labels.forEach((rows,c)=>{
  const panel=document.createElement('section')
- panel.innerHTML='<h2>'+['Слои','Иной сигнал','Эффекты'][c]+'</h2>'
+ panel.innerHTML='<h2>'+['НЕОПОЗНАННОСТЬ?','СИГНАЛ?','ИСТОЧНИК?'][c]+'</h2><i></i><div class="grid"></div>'
  rows.forEach((name,r)=>{
  const row=document.createElement('article');row.innerHTML='<span>'+name+'</span>'
  if(c<2){const el=row.firstChild;el.tabIndex=0;el.role='button';el.title=c?'Прослушать':'Соло';el.onclick=()=>listen(c,r,el);el.onkeydown=ev=>{if(ev.key==='Enter')el.click()}}
@@ -18,7 +18,7 @@ labels.forEach((rows,c)=>{
  el.onpointerdown=ev=>{if(ev.button!==0||drag)return;ev.preventDefault();drag={pointer:ev.pointerId,id,x:ev.clientX,y:ev.clientY};el.setPointerCapture(ev.pointerId)}
  row.append(el)
  }
- panel.append(row)
+ panel.lastChild.append(row)
  });document.querySelector('main').append(panel)
 })
 function choose(i){
@@ -69,29 +69,36 @@ window.ondblclick=ev=>{
  }
 }
 function cable([x,y],[u,v]){
- const path=new Path2D(),h=Math.min(innerHeight-12,Math.max(y,v)+innerHeight*.19)
+ const path=new Path2D()
+ const floor=$('frame').getBoundingClientRect().bottom-10*scale
+ const drop=Math.min(floor-Math.max(y,v),scale*210+Math.abs(x-u)*.13)
+ const h=Math.max(y,v)+drop*1.32
  path.moveTo(x,y);path.bezierCurveTo(x,h,u,h,u,v);return path
 }
 function ctxFor(id){const c=$(id);c.width=innerWidth*devicePixelRatio;c.height=innerHeight*devicePixelRatio;c.style.width=innerWidth+'px';c.style.height=innerHeight+'px';const g=c.getContext('2d');g.scale(devicePixelRatio,devicePixelRatio);return g}
-let pen
+let pen,scale
 function resize(){
- pen=ctxFor('wires');const g=ctxFor('sky')
- for(let i=1;i<=53;i++){
- const x=(i*.618%1)*innerWidth,y=(i*i*.1329%1)*innerHeight,r=(i%5+1)*innerWidth*.012
- const f=g.createRadialGradient(x,y,0,x,y,r);f.addColorStop(0,'#fff');f.addColorStop(.21,'#ffdfff');f.addColorStop(.36,'#dc83ff89');f.addColorStop(1,'#755aff00');g.fillStyle=f;g.fillRect(x-r,y-r,2*r,2*r)
- }draw()
+ scale=Math.min(innerWidth/2048,innerHeight/1096)
+ const sy=Math.min(innerHeight/1096,scale*1.19)
+ Object.assign($('frame').style,{left:(innerWidth-2048*scale)/2+'px',top:(innerHeight-1096*sy)/2+'px',transform:'scale('+scale+','+sy+')'})
+ pen=ctxFor('wires')
+ draw()
 }
 function center(i){const a=pins[i].el.getBoundingClientRect();return [a.left+a.width/2,a.top+a.height/2]}
 function wire([x,y],[u,v],a,b){
  const g=pen
  const f=g.createLinearGradient(x,y,u,v);f.addColorStop(0,a);f.addColorStop(1,b)
- g.lineWidth=Math.max(3,innerWidth*.005);g.lineCap='round';g.strokeStyle=f;g.shadowColor='#210d2d88';g.shadowBlur=6;g.stroke(cable([x,y],[u,v]))
+ g.lineWidth=Math.max(1.6,scale*5.7);g.lineCap='round';g.strokeStyle=f;g.shadowColor='#33386533';g.shadowBlur=scale*2;g.stroke(cable([x,y],[u,v]))
 }
 function draw(){
  if(!pen)return;pen.clearRect(0,0,innerWidth,innerHeight)
  pins.forEach(p=>{p.el.style.removeProperty('--lit');p.el.classList.toggle('pick',picked===p.id)})
- links.forEach(([a,b],i)=>{const color=palette[i%6],end=palette[(i+1)%6];pins[a].el.style.setProperty('--lit',color);pins[b].el.style.setProperty('--lit',end);wire(center(a),center(b),color,end)})
- if(drag?.to)wire(center(drag.id),drag.to,'#fff','#ff8ebc')
+ links.forEach(([a,b],i)=>{const color=palette[pins[a].c],end=palette[pins[b].c];pins[a].el.style.setProperty('--lit',color);pins[b].el.style.setProperty('--lit',end);wire(center(a),center(b),color,end)})
+ if(drag?.to){
+   const target=document.elementFromPoint(...drag.to)?.closest('[data-id]')
+   const start=palette[pins[drag.id].c]
+   wire(center(drag.id),drag.to,start,target?palette[pins[target.dataset.id].c]:start)
+ }
 }
 window.onresize=resize;resize();
 let ctx,master,impulse,alien,channels=[],solo=-1,playing=false,busy=false,clock,beat=0,noise
@@ -329,7 +336,7 @@ function pulse(){
 function stop(){
  endPreview();playing=false;clearInterval(timer);calls.forEach(o=>o.stop(ctx.currentTime+.035));calls.clear()
  master.gain.cancelScheduledValues(ctx.currentTime);master.gain.setTargetAtTime(0,ctx.currentTime,.005)
- const old=ctx;setTimeout(()=>old.close(),65);ctx=null;channels=[];$('play').textContent='▶ Играть'
+ const old=ctx;setTimeout(()=>old.close(),65);ctx=null;channels=[];document.body.classList.remove('running')
 }
 async function play(){
  if(busy)return
@@ -337,11 +344,12 @@ async function play(){
  busy=true
  try{
  await init();endPreview();update();playing=true;beat=0;clock=ctx.currentTime+.06
- pulse();timer=setInterval(pulse,25);$('play').textContent='■ Стоп'
+ pulse();timer=setInterval(pulse,25);document.body.classList.add('running')
  
  }catch(err){if(ctx)stop();alert(err.message)}finally{busy=false}
 }
-$('play').onclick=play
+$('play').onclick=()=>{if(!playing)play()}
+$('pause').onclick=()=>{if(playing)play()}
 window.onkeydown=ev=>{if(ev.key==='Escape'){picked=null;drag=null;draw();}if(ev.code==='Space'&&ev.target===document.body&&!ev.repeat){ev.preventDefault();play()}}
 setInterval(()=>{if(ctx&&ctx.state==='running'&&depth)spatial()},45)
 
