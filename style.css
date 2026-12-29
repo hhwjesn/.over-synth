@@ -19,7 +19,10 @@ section:last-child{left:1486px;height:906px;--tone:#cbc8e1}
 section:nth-child(2){left:603px;width:842px;height:365px;--tone:#808bcc}
 section:before,section:after{content:"";position:absolute;inset:-6px;background:linear-gradient(currentColor 0 0) left top/10px 10px no-repeat,linear-gradient(currentColor 0 0) right bottom/10px 10px no-repeat;pointer-events:none}
 section:after{transform:scaleX(-1)}
-section:nth-child(2) i{position:absolute;top:-6px;left:7px;width:10px;height:10px;background:currentColor;box-shadow:13px 0,0 13px,-13px 13px,-13px 26px,802px 365px,815px 365px,815px 352px,828px 352px,828px 339px}
+section:nth-child(2) i{position:absolute;inset:-6px;pointer-events:none}
+section:nth-child(2) i:before,section:nth-child(2) i:after{content:"";position:absolute;width:10px;height:10px;background:currentColor;box-shadow:13px 0,26px 0,0 13px,13px 13px,0 26px}
+section:nth-child(2) i:before{top:0;left:0}
+section:nth-child(2) i:after{bottom:0;right:0;transform:rotate(180deg)}
 h2{position:absolute;left:19px;right:19px;bottom:803px;height:80px;margin:0;font:inherit;display:grid;place-items:center;overflow:hidden;--gap:236px}
 section:last-child h2{--gap:155px}
 h2:before,h2:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(currentColor 0 2.85px,transparent 2.85px 8.55px);mask:linear-gradient(#000 0 0) top/100% 22px no-repeat,linear-gradient(#000 0 0) 0 60px/100% 100% no-repeat,linear-gradient(90deg,black calc(50% - var(--gap)/2),transparent 0 calc(50% + var(--gap)/2),black 0)}
@@ -28,7 +31,16 @@ h2:after{background:linear-gradient(transparent,#e4ecff99,transparent);height:44
 @keyframes scan{65%,100%{transform:translateY(350px)}}
 section:nth-child(2) h2{inset:15px auto auto 20px;width:287px;height:328px;align-items:start;padding-top:80px;--gap:132px}
 section:nth-child(2) h2:before{mask-size:100% 73px,100% 100%,100% 100%;mask-position:top,0 110px,center}
-.grid{position:absolute;bottom:21px;left:19px;right:19px;height:680px;border:3px dotted;padding:11px;display:flex;flex-direction:column;justify-content:space-between}
+.grid{position:absolute;bottom:21px;left:19px;right:19px;height:680px;border:3px solid transparent;padding:11px;display:flex;flex-direction:column;justify-content:space-between}
+.grid:before{
+ content:"";position:absolute;inset:-3px;pointer-events:none;
+ --horizontal:linear-gradient(to right,currentColor 60%,transparent 60%);
+ --vertical:linear-gradient(to bottom,currentColor 60%,transparent 60%);
+ background:var(--horizontal) top left/7px 3px round no-repeat,
+ var(--horizontal) bottom left/7px 3px round no-repeat,
+ var(--vertical) top left/3px 7px no-repeat round,
+ var(--vertical) top right/3px 7px no-repeat round;
+}
 section:nth-child(2) .grid{left:335px;height:317px;padding:12px 28px}
 article{display:flex;justify-content:space-between;align-items:center;position:relative}
 article button{position:relative;width:83px;height:83px}
